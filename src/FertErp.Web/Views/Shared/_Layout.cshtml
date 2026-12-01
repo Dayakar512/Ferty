@@ -1,0 +1,95 @@
+@{
+    var signedIn = CurrentUser.UserId > 0;
+    var menu = new (string Title, (string Text, string Url, string Permission)[] Items)[]
+    {
+        ("Sales", new[] { ("New bill", "/Sales/New", Perm.Sale), ("Bills and returns", "/Sales", Perm.Sale), ("Bookings", "/Masters/List/bookings", Perm.Sale), ("PoS reconciliation", "/Sales/Reconcile", Perm.PosReconcile) }),
+        ("Purchases", new[] { ("Purchases", "/Purchases", Perm.Purchase), ("New purchase", "/Purchases/New", Perm.Purchase), ("Scheme claims", "/Purchases/Schemes", Perm.PurchaseReturn) }),
+        ("Stock", new[] { ("Adjustments and counts", "/Stock/Adjustments", Perm.StockAdjust), ("Holds and quarantine", "/Stock/Holds", Perm.BatchHold) }),
+        ("Money", new[] { ("Farmer receipts", "/Money/Receipts", Perm.Receipt), ("Payments and expenses", "/Money/Payments", Perm.Payments), ("Day close", "/Money/DayClose", Perm.DayCloseSubmit) })
+    };
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Fertilizer ERP</title>
+    <link rel="icon" href="data:," />
+    <script src="~/js/theme.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (signedIn)
+{
+    <nav class="navbar navbar-expand-lg bg-success navbar-dark d-print-none">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">Fertilizer ERP</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="nav">
+                <ul class="navbar-nav me-auto">
+                    @foreach (var group in menu)
+                    {
+                        var items = group.Items.Where(i => CurrentUser.Has(i.Permission)).ToList();
+                        if (items.Count == 0) { continue; }
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">@group.Title</a>
+                            <ul class="dropdown-menu">@foreach (var i in items) { <li><a class="dropdown-item" href="@i.Url">@i.Text</a></li> }</ul>
+                        </li>
+                    }
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Masters</a>
+                        <ul class="dropdown-menu scroll-menu">
+                            @foreach (var group in Masters.All.Where(m => CurrentUser.Has(m.ViewPermission)).GroupBy(m => m.Group))
+                            {
+                                <li><h6 class="dropdown-header">@group.Key</h6></li>
+                                foreach (var m in group) { <li><a class="dropdown-item" href="/Masters/List/@m.Key">@m.Title</a></li> }
+                            }
+                        </ul>
+                    </li>
+                    @if (CurrentUser.Has(Perm.StockView)) { <li class="nav-item"><a class="nav-link" href="/Reports">Reports</a></li> }
+                    @if (CurrentUser.Has(Perm.Approve)) { <li class="nav-item"><a class="nav-link" href="/Approvals">Approvals</a></li> }
+                    @if (CurrentUser.Has(Perm.UserAdmin) || CurrentUser.Has(Perm.Import))
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Admin</a>
+                            <ul class="dropdown-menu">
+                                @if (CurrentUser.Has(Perm.UserAdmin)) { <li><a class="dropdown-item" href="/Admin/Users">Users</a></li><li><a class="dropdown-item" href="/Admin/Permissions">Permissions</a></li> }
+                                @if (CurrentUser.Has(Perm.Import)) { <li><a class="dropdown-item" href="/Admin/Import">Excel import</a></li> }
+                            </ul>
+                        </li>
+                    }
+                </ul>
+                @if (CurrentUser.Shops.Count > 0)
+                {
+                    <form method="post" asp-controller="Account" asp-action="SwitchShop" class="me-2">
+                        <select name="shopId" class="form-select form-select-sm" data-autosubmit aria-label="Shop">
+                            @foreach (var s in CurrentUser.Shops) { <option value="@s.Id" selected="@(s.Id == CurrentUser.ActiveShop.Id)">@s.Name</option> }
+                        </select>
+                    </form>
+                }
+                <a class="navbar-text me-3" href="/Account/ChangePassword">@CurrentUser.FullName (@CurrentUser.Role)</a>
+                @if (Context.Request.Cookies.ContainsKey("ferterp.device"))
+                {
+                    <form method="post" asp-controller="Account" asp-action="ForgetThisPc" class="me-2"><button class="btn btn-sm btn-outline-light" title="Stop trusting this PC; the password will be needed next time">Forget this PC</button></form>
+                }
+                <button type="button" class="btn btn-sm btn-outline-light fe-theme-toggle me-2" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark"><span class="fe-moon">🌙</span><span class="fe-sun">☀️</span></button>
+                <form method="post" asp-controller="Account" asp-action="Logout"><button class="btn btn-sm btn-outline-light">Sign out</button></form>
+            </div>
+        </div>
+    </nav>
+}
+@if (!signedIn)
+{
+    <button type="button" class="btn btn-sm fe-theme-toggle fe-theme-toggle-floating" data-theme-toggle title="Switch between light and dark" aria-label="Switch between light and dark"><span class="fe-moon">🌙</span><span class="fe-sun">☀️</span></button>
+}
+<main class="container-fluid py-3">
+    @if (TempData["Message"] is string message) { <div class="alert alert-success d-print-none">@message</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger d-print-none" role="alert">@error</div> }
+    @RenderBody()
+</main>
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

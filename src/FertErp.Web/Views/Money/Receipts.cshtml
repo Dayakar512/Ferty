@@ -1,0 +1,30 @@
+@model ReceiptModel
+@{ ViewData["Title"] = "Farmer receipts"; }
+<h1 class="h4">Farmer receipts</h1>
+<form method="get" class="d-flex gap-2 mb-2"><input class="form-control w-auto" name="q" value="@Model.Search" placeholder="Mobile, name or village" autofocus /><button class="btn btn-outline-secondary">Find farmer</button></form>
+@foreach (var f in Model.Farmers) { <a class="btn btn-sm btn-outline-success me-1 mb-1" href="/Money/Receipts?farmerId=@f.Id">@f.Name, @f.Village</a> }
+@if (Model.Farmer is not null)
+{
+    <h2 class="h5 mt-3">@Model.Farmer.Name, @Model.Farmer.Village &mdash; balance @Model.Balance.ToString("N2") <small><a href="/Reports/Run/farmer-ledger?farmerId=@Model.Farmer.Id">Ledger</a></small></h2>
+    <form method="post" asp-action="Receive">
+        <input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" /><input type="hidden" name="FarmerId" value="@Model.Farmer.Id" />
+        <div class="row g-2">
+            <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0.01" name="Amount" placeholder="Amount" required /></div>
+            <div class="col-md-2"><select class="form-select" name="Mode" aria-label="Mode"><option>Cash</option><option value="Upi">UPI</option><option>Card</option><option>Bank</option></select></div>
+            <div class="col-md-3"><input class="form-control" name="Reference" placeholder="Reference" maxlength="60" /></div>
+            <div class="col-md-3"><input class="form-control" name="Notes" placeholder="Notes" maxlength="500" /></div>
+            <div class="col-auto"><button class="btn btn-success">Post receipt</button></div>
+        </div>
+        <p class="text-muted small mt-2">Leave the amounts below at zero to settle the oldest due first. Any extra is kept as an advance.</p>
+        <table class="table table-sm"><thead><tr><th>Bill</th><th>Date</th><th>Due</th><th class="num">Open</th><th>Allocate</th></tr></thead><tbody>
+        @for (var i = 0; i < Model.Open.Count; i++)
+        {
+            var o = Model.Open[i];
+            <tr><td>@o.Reference</td><td>@o.Date.ToString("dd-MM-yyyy")</td><td>@o.Due.ToString("dd-MM-yyyy")</td><td class="num">@o.Open.ToString("N2")</td>
+                <td><input type="hidden" name="Bills[@i].SalesInvoiceId" value="@o.SalesInvoiceId" /><input type="hidden" name="Bills[@i].OpeningDueId" value="@o.OpeningDueId" /><input class="form-control form-control-sm qty" type="number" step="0.01" min="0" name="Bills[@i].Amount" value="0" /></td></tr>
+        }
+        </tbody></table>
+    </form>
+}
+<h2 class="h5 mt-3">Recent receipts</h2>
+<table class="table table-sm"><tbody>@foreach (var r in Model.Recent) { <tr><td>@r.DocNumber</td><td>@r.ReceiptDate.ToString("dd-MM-yyyy")</td><td>@Model.FarmerNames.GetValueOrDefault(r.FarmerId)</td><td>@r.Mode</td><td class="num">@r.Amount.ToString("N2")</td></tr> }</tbody></table>

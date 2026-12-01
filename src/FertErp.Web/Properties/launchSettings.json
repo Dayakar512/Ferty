@@ -1,0 +1,2 @@
+{ "profiles": { "FertErp.Web": { "commandName": "Project", "applicationUrl": "https://localhost:7180", "launchBrowser": true,
+  "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" } } } }

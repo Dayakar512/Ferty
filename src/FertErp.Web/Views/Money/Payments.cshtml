@@ -1,0 +1,21 @@
+@model PaymentModel
+@{ ViewData["Title"] = "Payments and expenses"; var names = Model.Suppliers.ToDictionary(s => s.Id, s => s.Name); }
+<div class="row g-4">
+<div class="col-lg-6"><h1 class="h4">Supplier payment</h1>
+    <form method="post" asp-action="PaySupplier" class="row g-2"><input type="hidden" name="requestKey" value="@Guid.NewGuid().ToString("N")" />
+        <div class="col-12"><select class="form-select" name="supplierId" aria-label="Supplier">@foreach (var s in Model.Suppliers) { <option value="@s.Id">@s.Name (payable @Model.Payable.GetValueOrDefault(s.Id).ToString("N2"))</option> }</select></div>
+        <div class="col-4"><input class="form-control" type="number" step="0.01" min="0.01" name="amount" placeholder="Amount" required /></div>
+        <div class="col-3"><select class="form-select" name="mode" aria-label="Mode"><option>Bank</option><option>Cash</option><option value="Upi">UPI</option></select></div>
+        <div class="col-3"><input class="form-control" name="reference" placeholder="Reference" /></div><div class="col-2"><button class="btn btn-success">Pay</button></div>
+    </form>
+    <table class="table table-sm mt-2"><tbody>@foreach (var x in Model.Recent) { <tr><td>@x.DocNumber</td><td>@names.GetValueOrDefault(x.SupplierId)</td><td>@x.Mode</td><td class="num">@x.Amount.ToString("N2")</td></tr> }</tbody></table>
+</div>
+<div class="col-lg-6"><h2 class="h4">Expense</h2>
+    <form method="post" asp-action="Expense" class="row g-2"><input type="hidden" name="requestKey" value="@Guid.NewGuid().ToString("N")" />
+        <div class="col-6"><input class="form-control" name="head" placeholder="Head, e.g. Rent" required maxlength="60" /></div>
+        <div class="col-3"><input class="form-control" type="number" step="0.01" min="0.01" name="amount" placeholder="Amount" required /></div>
+        <div class="col-3"><select class="form-select" name="mode" aria-label="Mode"><option>Cash</option><option>Bank</option></select></div>
+        <div class="col-10"><input class="form-control" name="narration" placeholder="Details" maxlength="400" /></div><div class="col-2"><button class="btn btn-success">Add</button></div>
+    </form>
+    <table class="table table-sm mt-2"><tbody>@foreach (var x in Model.Expenses) { <tr><td>@x.DocNumber</td><td>@x.Head</td><td>@x.Narration</td><td class="num">@x.Amount.ToString("N2")</td></tr> }</tbody></table>
+</div></div>

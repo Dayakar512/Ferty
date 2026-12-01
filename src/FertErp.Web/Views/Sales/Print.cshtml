@@ -1,0 +1,46 @@
+@model BillModel
+@{
+    Layout = null;
+    var bill = Model.Bill;
+    var types = Model.Bill.Lines.Select(l => LicenceRules.RequiredFor(Model.Products[l.ProductId].Category)).Where(t => t != null).Distinct().ToList();
+}
+<!DOCTYPE html>
+<html lang="te">
+<head><meta charset="utf-8" /><title>@bill.DocNumber</title><link rel="icon" href="data:," /><link rel="stylesheet" href="~/css/print.css" asp-append-version="true" /></head>
+<body class="@Model.Format">
+<div class="noprint center"><button type="button" data-print>Print</button></div>
+<div class="center">
+    <strong>@Model.Company.Name</strong><br />@Model.Shop.Name @Model.Shop.NameTelugu<br />@Model.Shop.Address<br />GSTIN: @(Model.Shop.Gstin ?? Model.Company.Gstin)
+    <div>@foreach (var l in Model.Licences.Where(l => types.Contains(l.Type))) { <span>@l.Type licence: @l.Number&nbsp; </span> }</div>
+    <h3>@(bill.CreditAmount > 0 ? "CREDIT MEMO / అరువు మెమో" : "CASH MEMO / నగదు మెమో")</h3>
+    @if (types.Contains(LicenceType.Fertilizer)) { <div>Form M (working layout)</div> }
+</div>
+@if (bill.Status == DocStatus.Cancelled) { <div class="cancelled">CANCELLED / రద్దు చేయబడింది</div> }
+<p>No / నం: <strong>@bill.DocNumber</strong> &nbsp; Date / తేదీ: @bill.InvoiceDate.ToString("dd-MM-yyyy")<br />
+Buyer / కొనుగోలుదారు: @bill.BuyerName @if (Model.Farmer is not null) { <span><br />Village / గ్రామం: @Model.Farmer.Village &nbsp; Mobile: @Privacy.MaskMobile(Model.Farmer.Mobile)</span> }
+@if (Model.Pos is not null) { <span><br />PoS ref: @Model.Pos.Reference @(bill.BookingRef is null ? "" : "| Booking: " + bill.BookingRef)</span> }</p>
+<table>
+    <thead><tr><th>Product / ఉత్పత్తి</th><th class="wide">Company batch, expiry / బ్యాచ్, గడువు</th><th class="wide">HSN</th><th class="num">Qty / పరిమాణం</th><th class="num">Rate / ధర</th><th class="wide num">GST %</th><th class="num">Amount / మొత్తం</th></tr></thead>
+    <tbody>
+    @foreach (var l in bill.Lines)
+    {
+        var product = Model.Products[l.ProductId];
+        var batch = Model.Batches[l.BatchId];
+        <tr><td>@product.Name @product.NameTelugu @(product.Grade)</td><td class="wide">@batch.BatchNo @batch.ExpiryDate?.ToString("MM-yyyy")</td><td class="wide">@l.HsnCode</td><td class="num">@l.Quantity.ToString("0.###") @l.UnitName</td><td class="num">@l.UnitPrice.ToString("N2")</td><td class="wide num">@l.TaxRatePercent</td><td class="num">@l.LineTotal.ToString("N2")</td></tr>
+    }
+    </tbody>
+</table>
+<table>
+    @if (bill.DiscountAmount > 0) { <tr><td>Discount / తగ్గింపు</td><td class="num">@bill.DiscountAmount.ToString("N2")</td></tr> }
+    <tr><td>Taxable value</td><td class="num">@bill.TaxableAmount.ToString("N2")</td></tr>
+    <tr><td>CGST</td><td class="num">@bill.Cgst.ToString("N2")</td></tr>
+    <tr><td>SGST</td><td class="num">@bill.Sgst.ToString("N2")</td></tr>
+    <tr><th>Total / మొత్తం (&#8377;)</th><th class="num">@bill.TotalAmount.ToString("N2")</th></tr>
+    @foreach (var pay in bill.Payments) { <tr><td>@pay.Mode</td><td class="num">@pay.Amount.ToString("N2")</td></tr> }
+    @if (bill.DueDate is not null) { <tr><td>Due date / చెల్లింపు గడువు</td><td class="num">@bill.DueDate.Value.ToString("dd-MM-yyyy")</td></tr> }
+</table>
+<p>Prices include GST. / ధరలలో GST కలిపి ఉంది.</p>
+<div class="sign"><span>Buyer signature / కొనుగోలుదారు సంతకం</span><span>Dealer signature / డీలర్ సంతకం</span></div>
+<script src="~/js/site.js"></script>
+</body>
+</html>

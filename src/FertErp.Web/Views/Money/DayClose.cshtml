@@ -1,0 +1,32 @@
+@model DayCloseModel
+@{ ViewData["Title"] = "Day close"; }
+<h1 class="h4">Day close</h1>
+<form method="get" class="d-flex gap-2 mb-3"><input type="date" class="form-control w-auto" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" aria-label="Date" /><button class="btn btn-outline-secondary">Load</button></form>
+<p>Opening cash @Model.Figures.OpeningCash.ToString("N2") &middot; <strong>expected cash @Model.Figures.ExpectedCash.ToString("N2")</strong> &middot; UPI @Model.Figures.ExpectedUpi.ToString("N2") &middot; card @Model.Figures.ExpectedCard.ToString("N2")</p>
+<form method="post" asp-action="SubmitDayClose" data-confirm="Send the day close? Posting for this date stops until it is rejected.">
+    <input type="hidden" name="requestKey" value="@Guid.NewGuid().ToString("N")" /><input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+    <div class="row g-2">
+        @foreach (var d in new[] { 500, 200, 100, 50, 20, 10, 5, 2, 1 })
+        { <div class="col-4 col-md-1"><label>&#8377;@d</label><input class="form-control" type="number" min="0" step="1" name="cash[d@(d)]" placeholder="0" /></div> }
+    </div>
+    <p class="small text-muted">Enter the number of notes or coins.</p>
+    <div class="row g-2">
+        <div class="col-md-2"><label>UPI total (from statement)</label><input class="form-control" type="number" step="0.01" name="actualUpi" required /></div>
+        <div class="col-md-2"><label>Card total (from terminal)</label><input class="form-control" type="number" step="0.01" name="actualCard" required /></div>
+        <div class="col-md-8"><label>Reason for any money difference</label><input class="form-control" name="differenceReason" maxlength="500" /></div>
+    </div>
+    <h2 class="h5 mt-3">Subsidised stock: book, physical and PoS</h2>
+    <table class="table table-sm"><thead><tr><th>Product</th><th class="num">Book now</th><th>Physical</th><th>PoS</th><th>Explanation of difference</th></tr></thead><tbody>
+    @for (var i = 0; i < Model.Subsidised.Count; i++)
+    {
+        var p = Model.Subsidised[i];
+        <tr><td>@p.Name<input type="hidden" name="stock[@i].ProductId" value="@p.Id" /></td><td class="num">@Model.Book.GetValueOrDefault(p.Id).ToString("0.###")</td>
+            <td><input class="form-control qty" type="number" step="0.001" min="0" name="stock[@i].Physical" aria-label="Physical" /></td><td><input class="form-control qty" type="number" step="0.001" min="0" name="stock[@i].Pos" aria-label="PoS" /></td><td><input class="form-control" name="stock[@i].Explanation" maxlength="500" aria-label="Explanation" /></td></tr>
+    }
+    </tbody></table>
+    <button class="btn btn-success">Send for approval</button>
+</form>
+<h2 class="h5 mt-4">History</h2>
+<table class="table table-sm"><thead><tr><th>Date</th><th class="num">Expected cash</th><th class="num">Counted</th><th>Denominations</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+@foreach (var d in Model.History) { <tr><td>@d.BusinessDate.ToString("dd-MM-yyyy")</td><td class="num">@d.ExpectedCash.ToString("N2")</td><td class="num">@d.CountedCash.ToString("N2")</td><td>@d.Denominations</td><td>@d.DifferenceReason</td><td>@d.Status</td></tr> }
+</tbody></table>

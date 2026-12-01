@@ -1,0 +1,30 @@
+@model PurchaseNewModel
+@{ ViewData["Title"] = "New purchase"; }
+<h1 class="h4">Goods receipt and purchase invoice</h1>
+<form method="post" data-confirm="Post this purchase? Posted documents cannot be edited.">
+    <input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+    <div class="row g-2">
+        <div class="col-md-3"><label>Supplier</label><select class="form-select" name="SupplierId" required><option value="">--</option>@foreach (var s in Model.Suppliers) { <option value="@s.Id">@s.Name</option> }</select></div>
+        <div class="col-md-3"><label>Godown</label><select class="form-select" name="GodownId">@foreach (var g in Model.Godowns) { <option value="@g.Id">@g.Name</option> }</select></div>
+        <div class="col-md-3"><label>Supplier invoice no</label><input class="form-control" name="SupplierInvoiceNo" required maxlength="60" /></div>
+        <div class="col-md-3"><label>Invoice date</label><input class="form-control" type="date" name="InvoiceDate" value="@Model.Today.ToString("yyyy-MM-dd")" required /></div>
+        @foreach (var (name, label) in new[] { ("Freight", "Freight"), ("Loading", "Loading"), ("Unloading", "Unloading"), ("RoundOff", "Round off (+/- 1)") })
+        { <div class="col-md-2"><label>@label</label><input class="form-control" type="number" step="0.01" name="@name" value="0" /></div> }
+        <div class="col-md-4 align-self-end"><label><input class="form-check-input" type="checkbox" name="ChargesPaidInCash" value="true" /> Charges paid in cash (not in supplier bill)</label></div>
+    </div>
+    <p class="text-muted mt-3 mb-1">Quantities are in each product's stock unit. Rate excludes GST. Expiry is required for seeds, pesticides and bio-inputs.</p>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product</th><th>Batch / lot</th><th>Mfg date</th><th>Expiry date</th><th>Lot MRP</th><th>Quantity</th><th>Free</th><th>Rate</th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+    <template id="rowTemplate">
+        <tr><td><select class="form-select" name="Lines[__i__].ProductId"><option value="0">--</option>@foreach (var p in Model.Products) { <option value="@p.Id">@p.Name (@p.BaseUnit)</option> }</select></td>
+            <td><input class="form-control" name="Lines[__i__].BatchNo" maxlength="60" /></td>
+            <td><input class="form-control" type="date" name="Lines[__i__].MfgDate" /></td>
+            <td><input class="form-control" type="date" name="Lines[__i__].ExpiryDate" /></td>
+            <td><input class="form-control qty" type="number" step="0.01" min="0" name="Lines[__i__].BatchMrp" /></td>
+            <td><input class="form-control qty" type="number" step="0.001" min="0" name="Lines[__i__].Quantity" value="0" /></td>
+            <td><input class="form-control qty" type="number" step="0.001" min="0" name="Lines[__i__].FreeQuantity" value="0" /></td>
+            <td><input class="form-control qty" type="number" step="0.01" min="0" name="Lines[__i__].Rate" value="0" /></td></tr>
+    </template>
+    <button type="button" class="btn btn-outline-secondary" data-add-row="rowTemplate" data-target="rows">Add line</button>
+    <button class="btn btn-success">Post purchase</button>
+</form>

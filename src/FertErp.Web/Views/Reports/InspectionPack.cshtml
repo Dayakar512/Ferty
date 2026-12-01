@@ -1,0 +1,11 @@
+@model InspectionModel
+@{ ViewData["Title"] = "Inspection pack"; }
+<form method="get" class="row g-2 mb-3 d-print-none">
+    <div class="col-auto"><input type="date" class="form-control" name="from" value="@Model.Filter.From.ToString("yyyy-MM-dd")" aria-label="From" /></div>
+    <div class="col-auto"><input type="date" class="form-control" name="to" value="@Model.Filter.To.ToString("yyyy-MM-dd")" aria-label="To" /></div>
+    <div class="col-auto"><button class="btn btn-success">Show</button> <button type="button" class="btn btn-outline-secondary" data-print>Print / save PDF</button>
+    @if (CurrentUser.Has(Perm.Export)) { <a class="btn btn-outline-secondary" href="/Reports/InspectionExport?from=@Model.Filter.From.ToString("yyyy-MM-dd")&to=@Model.Filter.To.ToString("yyyy-MM-dd")">Excel</a> }</div>
+</form>
+<h1 class="h4">Inspection pack - @Model.Shop.Name</h1>
+<p>@Model.Shop.Address &middot; @Model.Filter.From.ToString("dd-MM-yyyy") to @Model.Filter.To.ToString("dd-MM-yyyy")</p>
+@foreach (var table in Model.Tables) { <partial name="_ReportTable" model="table" /> }

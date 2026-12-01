@@ -1,0 +1,13 @@
+@model PermissionModel
+@{ ViewData["Title"] = "Permissions"; var roles = Enum.GetValues<UserRole>().Where(r => r != UserRole.Owner).ToList(); }
+<h1 class="h4">Role permissions</h1>
+<p class="text-muted">The owner has every permission. Greyed boxes are limits fixed by the requirements.</p>
+<form method="post">
+    <table class="table table-sm table-bordered w-auto"><thead><tr><th>Permission</th>@foreach (var r in roles) { <th>@r</th> }</tr></thead><tbody>
+    @foreach (var permission in Perm.All)
+    {
+        <tr><td>@permission</td>@foreach (var r in roles) { <td class="text-center"><input type="checkbox" class="form-check-input" name="grant" value="@r|@permission" checked="@Model.Granted.Contains((r, permission))" disabled="@(!AdminController.Allowed(r, permission))" aria-label="@r @permission" /></td> }</tr>
+    }
+    </tbody></table>
+    <button class="btn btn-success">Save</button>
+</form>

@@ -1,0 +1,11 @@
+@model UserListModel
+@{ ViewData["Title"] = "Users"; }
+<div class="d-flex justify-content-between"><h1 class="h4">Users</h1><a class="btn btn-success" href="/Admin/EditUser">Add user</a></div>
+<table class="table table-sm"><thead><tr><th>User</th><th>Name</th><th>Role</th><th>Shops</th><th>Active</th><th>Two-step</th><th></th></tr></thead><tbody>
+@foreach (var u in Model.Users) { <tr><td>@u.UserName</td><td>@u.FullName</td><td>@u.Role</td><td>@string.Join(", ", Model.Assigned[u.Id].Select(id => Model.Shops.GetValueOrDefault(id)))</td><td>@(u.IsActive ? "Yes" : "No")</td><td>@(u.TotpEnabled ? "On" : "Off")</td><td class="text-nowrap"><a href="/Admin/EditUser/@u.Id">Edit</a>
+    @if (u.Id != Model.CurrentUserId) {
+        <form method="post" action="/Admin/ResetPassword/@u.Id" class="d-inline ms-2" onsubmit="return confirm('Reset the password for this user? Their current password stops working.')">
+            @Html.AntiForgeryToken()<button class="btn btn-link btn-sm p-0 align-baseline">Reset password</button>
+        </form>
+    }</td></tr> }
+</tbody></table>

@@ -1,0 +1,19 @@
+@model HoldModel
+@{ ViewData["Title"] = "Batch holds"; }
+<h1 class="h4">Quality sample, stop-sale, recall and quarantine</h1>
+<p class="text-muted">A held or expired batch cannot be billed by any role. A hold placed here blocks the batch in every shop.</p>
+<form method="post" asp-action="PlaceHold" class="row g-2 mb-2">
+    <div class="col-md-4"><select class="form-select" name="batchId" aria-label="Batch">@foreach (var b in Model.Batches) { <option value="@b.Id">@b.Text</option> }</select></div>
+    <div class="col-md-2"><select class="form-select" name="type" aria-label="Type">@foreach (var t in Enum.GetNames<HoldType>()) { <option>@t</option> }</select></div>
+    <div class="col-md-4"><input class="form-control" name="reason" placeholder="Reason" required /></div>
+    <div class="col-auto"><button class="btn btn-danger">Block batch</button></div>
+</form>
+<form method="post" asp-action="QuarantineExpired" class="mb-3" data-confirm="Move all expired stock to the quarantine godown?"><input type="hidden" name="requestKey" value="@Guid.NewGuid().ToString("N")" /><button class="btn btn-outline-warning">Move expired stock to quarantine</button></form>
+<table class="table table-sm"><thead><tr><th>Batch</th><th>Type</th><th>Reason</th><th>Placed</th><th>Release</th></tr></thead><tbody>
+@foreach (var h in Model.Rows)
+{
+    <tr><td>@Model.BatchText.GetValueOrDefault(h.BatchId)</td><td>@h.Type</td><td>@h.Reason</td><td>@IndiaTime.Local(h.PlacedAtUtc).ToString("dd-MM-yyyy")</td>
+        <td>@if (h.ReleasedAtUtc is null) { <form method="post" asp-action="ReleaseHold" class="d-flex gap-1"><input type="hidden" name="id" value="@h.Id" /><input class="form-control form-control-sm" name="note" placeholder="Release note" required /><button class="btn btn-sm btn-outline-secondary">Release</button></form> }
+            else { <span>Released: @h.ReleaseNote</span> }</td></tr>
+}
+</tbody></table>

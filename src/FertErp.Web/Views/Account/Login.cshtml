@@ -1,0 +1,39 @@
+@{ ViewData["Title"] = "Sign in"; var deviceMode = ViewBag.DeviceMode == true; var allowTrust = ViewBag.AllowTrust == true; }
+<div class="fe-auth"><div class="fe-auth-card">
+    <div class="fe-auth-brand"><span class="fe-logo">🌱</span> Fertilizer ERP</div>
+    <h1 class="h5 mb-3">Sign in</h1>
+    @if (ViewBag.Error is string error) { <div class="alert alert-danger">@error</div> }
+    @if (deviceMode)
+    {
+        <p class="text-muted mb-2">This PC is trusted. Signing in as <strong>@ViewBag.DeviceUser</strong> — enter your authenticator code.</p>
+        <form method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <input type="hidden" name="deviceMode" value="true" />
+            <label class="form-label" for="code">Authenticator code</label>
+            <input class="form-control mb-3" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required autofocus />
+            <button class="btn btn-success w-100">Sign in</button>
+        </form>
+        <a class="btn btn-link w-100 mt-2" href="@Url.Action("Login", new { returnUrl = ViewBag.ReturnUrl, full = true })">Use a different account or your password</a>
+    }
+    else
+    {
+        <form method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <label class="form-label" for="userName">User name</label>
+            <input class="form-control mb-2" id="userName" name="userName" value="@ViewBag.UserName" autocomplete="username" required autofocus />
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control mb-2" id="password" name="password" type="password" autocomplete="current-password" required />
+            <label class="form-label" for="code">Authenticator code (if two-step sign-in is on)</label>
+            <input class="form-control mb-3" id="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+            @if (allowTrust)
+            {
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="rememberDevice" name="rememberDevice" value="true" />
+                    <label class="form-check-label" for="rememberDevice">Remember this PC — ask only for the authenticator code next time</label>
+                    <div class="form-text">Works only once two-step sign-in is on. Do not tick this on a shared or public PC.</div>
+                </div>
+            }
+            <button class="btn btn-success w-100">Sign in</button>
+        </form>
+    }
+</div></div>

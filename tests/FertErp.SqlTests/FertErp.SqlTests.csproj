@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Acceptance tests that need SQL Server. Run with `dotnet run`; see README.md. -->
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/FertErp.Infrastructure/FertErp.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

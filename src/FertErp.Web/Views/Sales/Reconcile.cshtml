@@ -1,0 +1,18 @@
+@{ ViewData["Title"] = "PoS reconciliation"; }
+<h1 class="h4">PoS reconciliation from a file</h1>
+<p class="text-muted">Upload the PoS export as .xlsx with columns <strong>Reference</strong> and <strong>Quantity</strong> (bags). No government API is used.</p>
+<form method="post" enctype="multipart/form-data" class="row g-2 mb-3">
+    <div class="col-auto"><label for="from">From</label><input type="date" class="form-control" id="from" name="from" required /></div>
+    <div class="col-auto"><label for="to">To</label><input type="date" class="form-control" id="to" name="to" required /></div>
+    <div class="col-auto align-self-end"><input type="file" class="form-control" name="file" accept=".xlsx" required aria-label="PoS export" /></div>
+    <div class="col-auto align-self-end"><button class="btn btn-success">Reconcile</button></div>
+</form>
+@if (ViewBag.Matches is List<PosMatch> matches)
+{
+    <p>@matches.Count(m => m.Status == PosStatus.Matched) matched, @matches.Count(m => m.Status == PosStatus.Mismatch) mismatched, @matches.Count(m => m.Status == PosStatus.Pending) not in the file.</p>
+    <table class="table table-sm"><thead><tr><th>Reference</th><th>Status</th><th>Note</th><th></th></tr></thead><tbody>
+    @foreach (var m in matches.OrderBy(m => m.Status == PosStatus.Matched)) { <tr><td>@m.Reference</td><td>@m.Status</td><td>@m.Note</td><td><a href="/Sales/Details/@m.SalesInvoiceId">Open bill</a></td></tr> }
+    </tbody></table>
+    var only = (List<string>)ViewBag.OnlyOnPos;
+    if (only.Count > 0) { <div class="alert alert-warning">On the PoS but not in this system: @string.Join(", ", only)</div> }
+}

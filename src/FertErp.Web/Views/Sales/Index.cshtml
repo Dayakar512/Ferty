@@ -1,0 +1,15 @@
+@model BillListModel
+@{ ViewData["Title"] = "Bills"; }
+<h1 class="h4">Bills</h1>
+<form method="get" class="row g-2 mb-2">
+    <div class="col-auto"><input type="date" class="form-control" name="from" value="@Model.From.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-auto"><input type="date" class="form-control" name="to" value="@Model.To.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-auto"><input class="form-control" name="q" value="@Model.Search" placeholder="Bill no, mobile or buyer" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Show</button></div>
+</form>
+<table class="table table-sm table-striped"><thead><tr><th>Bill</th><th>Date</th><th>Buyer</th><th class="num">Total</th><th class="num">Credit</th><th>Status</th><th>PoS</th></tr></thead><tbody>
+@foreach (var b in Model.Bills)
+{
+    <tr><td><a href="/Sales/Details/@b.Id">@b.DocNumber</a></td><td>@b.InvoiceDate.ToString("dd-MM-yyyy")</td><td>@b.BuyerName</td><td class="num">@b.TotalAmount.ToString("N2")</td><td class="num">@b.CreditAmount.ToString("N2")</td><td>@b.Status</td><td>@(b.PosStatus == PosStatus.NotRequired ? "" : b.PosStatus.ToString())</td></tr>
+}
+</tbody></table>

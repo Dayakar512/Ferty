@@ -1,0 +1,12 @@
+body { font-family: "Segoe UI", "Nirmala UI", sans-serif; margin: 0 auto; color: #000; font-size: 12px; }
+body.a4 { max-width: 190mm; }
+body.a5 { max-width: 132mm; font-size: 11px; }
+body.thermal { max-width: 76mm; font-size: 10px; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+th, td { border-bottom: 1px solid #999; padding: 2px 3px; text-align: left; vertical-align: top; }
+.num { text-align: right; }
+.center { text-align: center; }
+.thermal .wide { display: none; }
+.cancelled { border: 3px solid #000; text-align: center; font-size: 20px; padding: 4px; }
+.sign { display: flex; justify-content: space-between; margin-top: 30px; }
+@media print { .noprint { display: none; } @page { margin: 6mm; } }

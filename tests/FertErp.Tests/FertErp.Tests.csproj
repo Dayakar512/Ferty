@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- No test packages: run with `dotnet run`. The exit code is 1 when a test fails. -->
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/FertErp.Application/FertErp.Application.csproj" /></ItemGroup>
+</Project>

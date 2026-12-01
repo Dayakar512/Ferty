@@ -1,0 +1,32 @@
+@model MasterListModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<div class="d-flex justify-content-between flex-wrap gap-2">
+    <h1 class="h4">@Model.Definition.Title</h1>
+    <form method="get" class="d-flex gap-2"><input class="form-control" name="q" value="@Model.Search" placeholder="Search" /><button class="btn btn-outline-secondary">Search</button></form>
+    @if (Model.CanEdit) { <a class="btn btn-success" href="/Masters/Edit/@Model.Definition.Key">Add</a> }
+</div>
+@if (Model.Definition.Note is not null) { <p class="text-muted">@Model.Definition.Note</p> }
+<div class="table-responsive"><table class="table table-sm table-striped">
+    <thead><tr>@foreach (var c in Model.Columns) { <th>@c.Field.Title</th> }<th></th></tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr>
+            @foreach (var c in Model.Columns)
+            {
+                var value = row.GetType().GetProperty(c.Field.Name)!.GetValue(row);
+                var text = c.Lookup is not null ? c.Lookup.GetValueOrDefault(value?.ToString() ?? "", "") : value is DateOnly d ? d.ToString("dd-MM-yyyy") : value is DateTime t ? IndiaTime.Local(t).ToString("dd-MM-yyyy HH:mm") : value is bool b ? (b ? "Yes" : "No") : value?.ToString();
+                if (c.Field.EditPermission is not null && !CurrentUser.Has(c.Field.EditPermission) && c.Field.EditPermission == Perm.ReportsCost) { text = "-"; }
+                if (c.Field.Name is "Mobile" or "PassbookNumber" && Model.Definition.Group != "Setup" && !CurrentUser.Has(Perm.ViewPii)) { text = Privacy.MaskMobile(text); }
+                <td>@text</td>
+            }
+            <td class="text-end text-nowrap">
+                @if (Model.CanEdit && Model.Definition.AllowEdit) { <a href="/Masters/Edit/@Model.Definition.Key?record=@row.Id">Edit</a> }
+                @foreach (var f in Model.Definition.Fields.Where(f => f.IsFile && row.GetType().GetProperty(f.Name)!.GetValue(row) is not null))
+                { <a class="ms-2" href="/Masters/Scan/@Model.Definition.Key?record=@row.Id&field=@f.Name">@f.Title</a> }
+            </td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+@if (Model.Rows.Count == 0) { <p class="text-muted">No records yet.</p> }

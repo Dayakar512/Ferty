@@ -1,0 +1,16 @@
+@model ImportResult?
+@{ ViewData["Title"] = "Excel import"; }
+<h1 class="h4">Import masters, opening stock and balances</h1>
+<p><a href="/Admin/ImportTemplate">Download the Excel template</a>. Rows go to the selected shop: <strong>@CurrentUser.ActiveShop.Name</strong>. If any row has an error, nothing is saved.</p>
+<p class="text-muted small">Sheets: Suppliers, Farmers, Products, OpeningStock. Dates: yyyy-MM-dd or dd-MM-yyyy. Yes/No columns accept "yes". UnitCost excludes GST.</p>
+<form method="post" enctype="multipart/form-data" class="d-flex gap-2 mb-3">
+    <input type="file" class="form-control w-50" name="file" accept=".xlsx" required aria-label="Workbook" />
+    <button class="btn btn-outline-primary" name="dryRun" value="true">Check only</button>
+    <button class="btn btn-success" name="dryRun" value="false">Import</button>
+</form>
+@if (Model is not null)
+{
+    if (Model.Errors.Count > 0) { <div class="alert alert-danger"><strong>Nothing was saved.</strong><ul class="mb-0">@foreach (var e in Model.Errors.Take(200)) { <li>@e</li> }</ul></div> }
+    else { <div class="alert alert-success">@(Model.Saved ? "Imported." : "The file passed the check. Nothing is saved yet; choose the file again and press Import.")</div> }
+    <ul>@foreach (var c in Model.Counts) { <li>@c.Key: @c.Value valid rows</li> }</ul>
+}

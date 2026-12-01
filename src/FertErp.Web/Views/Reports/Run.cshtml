@@ -1,0 +1,20 @@
+@model ReportPageModel
+@{
+    ViewData["Title"] = Model.Info.Title;
+    var f = Model.Filter;
+    var query = $"from={f.From:yyyy-MM-dd}&to={f.To:yyyy-MM-dd}&productId={f.ProductId}&farmerId={f.FarmerId}&supplierId={f.SupplierId}&q={Uri.EscapeDataString(f.Search ?? "")}";
+}
+<form method="get" class="row g-2 mb-3 d-print-none">
+    <div class="col-auto"><label>From</label><input type="date" class="form-control" name="from" value="@f.From.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-auto"><label>To</label><input type="date" class="form-control" name="to" value="@f.To.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-auto"><label>Product</label><select class="form-select" name="productId"><option value="">All</option>@foreach (var o in Model.Products) { <option value="@o.Value" selected="@(o.Value == f.ProductId?.ToString())">@o.Text</option> }</select></div>
+    @if (Model.Farmers.Count > 0) { <div class="col-auto"><label>Farmer</label><select class="form-select" name="farmerId"><option value="">All</option>@foreach (var o in Model.Farmers) { <option value="@o.Value" selected="@(o.Value == f.FarmerId?.ToString())">@o.Text</option> }</select></div> }
+    <div class="col-auto"><label>Supplier</label><select class="form-select" name="supplierId"><option value="">All</option>@foreach (var o in Model.Suppliers) { <option value="@o.Value" selected="@(o.Value == f.SupplierId?.ToString())">@o.Text</option> }</select></div>
+    <div class="col-auto"><label>Search</label><input class="form-control" name="q" value="@f.Search" /></div>
+    <div class="col-auto align-self-end"><button class="btn btn-success">Show</button>
+        <button type="button" class="btn btn-outline-secondary" data-print>Print / save PDF</button>
+        @if (CurrentUser.Has(Perm.Export)) { <a class="btn btn-outline-secondary" href="/Reports/Export/@Model.Info.Key?@query">Excel</a> }</div>
+</form>
+<p class="small">@CurrentUser.ActiveShop.Name &middot; @f.From.ToString("dd-MM-yyyy") to @f.To.ToString("dd-MM-yyyy")</p>
+@if (Model.Error is not null) { <div class="alert alert-warning">@Model.Error</div> }
+@if (Model.Table is not null) { <partial name="_ReportTable" model="Model.Table" /> }

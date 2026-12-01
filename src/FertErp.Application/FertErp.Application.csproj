@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><ProjectReference Include="../FertErp.Domain/FertErp.Domain.csproj" /></ItemGroup>
+</Project>

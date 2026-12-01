@@ -1,0 +1,23 @@
+@model PurchaseDetailsModel
+@{ ViewData["Title"] = Model.Invoice.DocNumber; var i = Model.Invoice; var showCost = CurrentUser.Has(Perm.ReportsCost); }
+<h1 class="h4">Purchase @i.DocNumber</h1>
+<p>@Model.Supplier.Name &middot; invoice @i.SupplierInvoiceNo dated @i.InvoiceDate.ToString("dd-MM-yyyy")
+@if (showCost) { <span> &middot; taxable @i.TaxableAmount.ToString("N2"), GST @((i.Cgst + i.Sgst + i.Igst).ToString("N2")), payable <strong>@i.TotalAmount.ToString("N2")</strong></span> }</p>
+<form method="post" action="/Purchases/Return" data-confirm="Post this debit note?">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="PurchaseInvoiceId" value="@i.Id" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+    <table class="table table-sm"><thead><tr><th>Product</th><th>Batch</th><th class="num">Quantity</th><th class="num">Free</th>@if (showCost) { <th class="num">Rate</th><th class="num">Landed unit cost</th> }<th>Return quantity</th></tr></thead><tbody>
+    @for (var n = 0; n < i.Lines.Count; n++)
+    {
+        var l = i.Lines[n];
+        <tr><td>@Model.Products[l.ProductId].Name</td><td>@Model.Batches[l.BatchId].BatchNo</td><td class="num">@l.Quantity.ToString("0.###")</td><td class="num">@l.FreeQuantity.ToString("0.###")</td>@if (showCost) { <td class="num">@l.Rate.ToString("N2")</td><td class="num">@l.LandedUnitCost.ToString("0.000")</td> }
+            <td><input type="hidden" name="Lines[@n].SourceLineId" value="@l.Id" /><input class="form-control form-control-sm qty" type="number" step="0.001" min="0" name="Lines[@n].BaseQuantity" value="0" /></td></tr>
+    }
+    </tbody></table>
+    @if (CurrentUser.Has(Perm.PurchaseReturn))
+    {
+        <div class="row g-2"><div class="col-md-3"><select class="form-select" name="GodownId" aria-label="From godown">@foreach (var g in Model.Godowns) { <option value="@g.Id">From @g.Name</option> }</select></div>
+            <div class="col-md-5"><input class="form-control" name="Reason" placeholder="Reason" required /></div><div class="col-auto"><button class="btn btn-warning">Post debit note</button></div></div>
+    }
+</form>
+@foreach (var r in Model.Returns) { <div class="border rounded p-2 mt-2">@r.DocNumber on @r.ReturnDate.ToString("dd-MM-yyyy")@(showCost ? ": " + r.TotalAmount.ToString("N2") : "") - @r.Reason</div> }

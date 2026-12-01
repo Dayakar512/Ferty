@@ -1,0 +1,58 @@
+@model BillModel
+@{
+    ViewData["Title"] = Model.Bill.DocNumber;
+    var bill = Model.Bill;
+    var returned = Model.Returns.SelectMany(r => r.Lines).ToLookup(l => l.SalesInvoiceLineId);
+}
+<h1 class="h4">Bill @bill.DocNumber <span class="badge @(bill.Status == DocStatus.Posted ? "text-bg-success" : "text-bg-danger")">@bill.Status</span></h1>
+<p>@bill.InvoiceDate.ToString("dd-MM-yyyy") &middot; @bill.BuyerName &middot; Total <strong>@bill.TotalAmount.ToString("N2")</strong> &middot; Credit @bill.CreditAmount.ToString("N2")
+@if (Model.Pos is not null) { <span> &middot; PoS @Model.Pos.Reference (@bill.PosStatus)</span> }</p>
+<div class="mb-3">
+    @foreach (var f in new[] { "a4", "a5", "thermal" }) { <a class="btn btn-outline-secondary me-1" href="/Sales/Print/@bill.Id?format=@f" target="_blank">Print @f.ToUpperInvariant()</a> }
+    <a class="btn btn-success" href="/Sales/New">Next bill</a>
+</div>
+<form method="post" action="/Sales/Return">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="SalesInvoiceId" value="@bill.Id" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+    <table class="table table-sm"><thead><tr><th>Product</th><th>Batch</th><th class="num">Quantity</th><th class="num">Stock units</th><th class="num">Price</th><th class="num">GST %</th><th class="num">Amount</th><th>Return (stock units)</th><th>Condition</th></tr></thead><tbody>
+    @for (var i = 0; i < bill.Lines.Count; i++)
+    {
+        var l = bill.Lines[i];
+        var left = l.BaseQuantity - returned[l.Id].Sum(x => x.BaseQuantity);
+        <tr><td>@Model.Products[l.ProductId].Name</td><td>@Model.Batches[l.BatchId].BatchNo</td><td class="num">@l.Quantity.ToString("0.###") @l.UnitName</td><td class="num">@l.BaseQuantity.ToString("0.###")</td><td class="num">@l.UnitPrice.ToString("N2")</td><td class="num">@l.TaxRatePercent</td><td class="num">@l.LineTotal.ToString("N2")</td>
+            <td><input type="hidden" name="Lines[@i].SourceLineId" value="@l.Id" /><input class="form-control form-control-sm qty" type="number" step="0.001" min="0" max="@left.ToString(System.Globalization.CultureInfo.InvariantCulture)" name="Lines[@i].BaseQuantity" value="0" /></td>
+            <td><select class="form-select form-select-sm" name="Lines[@i].Condition"><option value="Saleable">Saleable</option><option value="Unsaleable">Unsaleable (quarantine)</option></select></td></tr>
+    }
+    </tbody></table>
+    @if (bill.Status == DocStatus.Posted && CurrentUser.Has(Perm.SaleReturn))
+    {
+        <div class="row g-2 mb-3"><div class="col-md-4"><input class="form-control" name="Reason" placeholder="Reason for return" required maxlength="500" /></div>
+            <div class="col-md-3"><select class="form-select" name="RefundMode" aria-label="Refund"><option value="Cash">Refund excess in cash</option><option value="Upi">Refund by UPI</option><option value="Bank">Refund by bank</option><option value="Credit">Keep as farmer advance</option></select></div>
+            <div class="col-auto"><button class="btn btn-warning">Post credit note</button></div></div>
+    }
+</form>
+@if (Model.Returns.Count > 0)
+{
+    <h2 class="h5">Credit notes</h2>
+    foreach (var r in Model.Returns)
+    {
+        <div class="border rounded p-2 mb-2">@r.DocNumber on @r.ReturnDate.ToString("dd-MM-yyyy"): @r.TotalAmount.ToString("N2") (due reduced @r.DueAdjusted.ToString("N2"), refunded @r.RefundAmount.ToString("N2"), advance @r.AdvanceAmount.ToString("N2")). PoS: @r.PosTreatment @r.PosNote
+            @if (r.PosTreatment == PosTreatment.Pending && CurrentUser.Has(Perm.PosReconcile))
+            {
+                <form method="post" asp-action="PosTreatment" class="d-flex gap-2 mt-1"><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="billId" value="@bill.Id" /><input type="hidden" name="isReturn" value="true" /><input class="form-control" name="note" placeholder="What was done on the PoS" required /><button class="btn btn-outline-primary">Record</button></form>
+            }
+        </div>
+    }
+}
+@if (bill.Status == DocStatus.Cancelled)
+{
+    <div class="alert alert-secondary">Cancelled: @bill.CancelReason. PoS treatment: @bill.CancelPosTreatment @bill.CancelPosNote</div>
+    if (bill.CancelPosTreatment == PosTreatment.Pending && CurrentUser.Has(Perm.PosReconcile))
+    {
+        <form method="post" asp-action="PosTreatment" class="d-flex gap-2"><input type="hidden" name="id" value="@bill.Id" /><input type="hidden" name="billId" value="@bill.Id" /><input type="hidden" name="isReturn" value="false" /><input class="form-control" name="note" placeholder="What was done on the PoS" required /><button class="btn btn-outline-primary">Record</button></form>
+    }
+}
+else if (Model.Returns.Count == 0 && CurrentUser.Has(Perm.SaleCancelRequest))
+{
+    <form method="post" asp-action="RequestCancel" class="d-flex gap-2" data-confirm="Send this bill for cancellation approval?"><input type="hidden" name="id" value="@bill.Id" /><input class="form-control w-50" name="reason" placeholder="Reason for cancellation" required maxlength="500" /><button class="btn btn-outline-danger">Request cancellation</button></form>
+}

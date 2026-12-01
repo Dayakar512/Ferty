@@ -1,0 +1,36 @@
+@model Dashboard
+@{
+    ViewData["Title"] = "Dashboard";
+    var cards = new (string Label, string Value, string? Url, bool Warn)[]
+    {
+        ("Sales today", Model.SalesToday.ToString("N2"), "/Reports/Run/daily-sales", false),
+        ("Collections today", Model.CollectionsToday.ToString("N2"), "/Reports/Run/collections", false),
+        ("Farmer dues", Model.Dues.ToString("N2"), "/Reports/Run/ageing", false),
+        ("Overdue", Model.OverdueDues.ToString("N2"), "/Reports/Run/ageing", Model.OverdueDues > 0),
+        ("Low stock products", Model.LowStock.ToString(), "/Reports/Run/low-slow", Model.LowStock > 0),
+        ("Batches expiring in 90 days", Model.NearExpiry.ToString(), "/Reports/Run/expiry", Model.NearExpiry > 0),
+        ("Expired batches in stock", Model.ExpiredWithStock.ToString(), "/Stock/Holds", Model.ExpiredWithStock > 0),
+        ("PoS pending", Model.PosPending.ToString(), "/Reports/Run/pos-pending", Model.PosPending > 0),
+        ("PoS mismatches", Model.PosMismatch.ToString(), "/Reports/Run/pos-pending", Model.PosMismatch > 0),
+        ("PoS treatment open", Model.PosTreatmentOpen.ToString(), "/Reports/Run/pos-pending", Model.PosTreatmentOpen > 0),
+        ("Waiting for approval", Model.PendingApprovals.ToString(), "/Approvals", Model.PendingApprovals > 0)
+    };
+}
+<h1 class="h4">@CurrentUser.ActiveShop.Name</h1>
+<div class="row g-2">
+    @foreach (var card in cards)
+    {
+        <div class="col-6 col-md-3"><a class="card text-decoration-none @(card.Warn ? "border-warning border-2" : "")" href="@card.Url">
+            <div class="card-body"><div class="text-muted small">@card.Label</div><div class="fs-4">@card.Value</div></div></a></div>
+    }
+</div>
+<h2 class="h5 mt-4">Licence, certificate and expiry alerts</h2>
+@if (CurrentUser.Has(Perm.SettingsEdit)) { <form method="post" asp-action="CheckAlerts" class="mb-2"><button class="btn btn-sm btn-outline-secondary">Check now</button></form> }
+@if (Model.Alerts.Count == 0) { <p class="text-muted">No open alerts.</p> }
+<ul class="list-group">
+    @foreach (var a in Model.Alerts)
+    {
+        <li class="list-group-item d-flex justify-content-between"><span><span class="badge text-bg-warning me-2">@a.Kind</span>@a.Message</span>
+            <form method="post" asp-action="Dismiss"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-sm btn-link">Dismiss</button></form></li>
+    }
+</ul>

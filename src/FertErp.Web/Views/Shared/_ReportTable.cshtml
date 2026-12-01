@@ -1,0 +1,17 @@
+@model ReportTable
+<h2 class="h5">@Model.Title</h2>
+@if (Model.Note is not null) { <p class="text-muted small">@Model.Note</p> }
+<div class="table-responsive"><table class="table table-sm table-bordered">
+    <thead><tr>@foreach (var c in Model.Columns) { <th>@c</th> }</tr></thead>
+    <tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr>@foreach (var v in row)
+        {
+            var text = v switch { DateOnly d => d.ToString("dd-MM-yyyy"), decimal m => m == Math.Round(m, 2) ? m.ToString("N2") : m.ToString("N3"), null => "", _ => v.ToString() };
+            <td class="@(v is decimal or int ? "num" : "")">@text</td>
+        }</tr>
+    }
+    </tbody>
+</table></div>
+@if (Model.Rows.Count == 0) { <p class="text-muted">No data for this filter.</p> }

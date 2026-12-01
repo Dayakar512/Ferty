@@ -1,0 +1,35 @@
+@model MasterEditModel
+@{ ViewData["Title"] = Model.Definition.Title; }
+<h1 class="h4">@(Model.Id == 0 ? "Add" : "Edit"): @Model.Definition.Title</h1>
+@if (Model.Definition.Note is not null) { <p class="text-muted">@Model.Definition.Note</p> }
+<form method="post" action="/Masters/Edit/@Model.Definition.Key?record=@Model.Id" enctype="multipart/form-data" class="row g-3">
+    @Html.AntiForgeryToken()
+    @foreach (var f in Model.Fields)
+    {
+        var name = f.Field.Name;
+        <div class="col-md-4">
+            <label class="form-label" for="@name">@f.Field.Title@(f.Field.Required ? " *" : "")</label>
+            @switch (f.Kind)
+            {
+                case FieldKind.Select:
+                    <select class="form-select" id="@name" name="@name" disabled="@f.ReadOnly">
+                        <option value="">-- select --</option>
+                        @foreach (var o in f.Options) { <option value="@o.Value" selected="@(o.Value == f.Value)">@o.Text</option> }
+                    </select>
+                    break;
+                case FieldKind.Check:
+                    <div><input class="form-check-input" type="checkbox" id="@name" name="@name" value="true" checked="@(f.Value == "True")" disabled="@f.ReadOnly" /></div>
+                    break;
+                case FieldKind.File:
+                    <input class="form-control" type="file" id="@name" name="@name" accept=".pdf,.jpg,.jpeg,.png" />
+                    if (f.Value.Length > 0) { <small class="text-muted">A file is stored. Choose another to replace it.</small> }
+                    break;
+                default:
+                    var type = f.Kind switch { FieldKind.Number => "number", FieldKind.Date => "date", FieldKind.DateTime => "datetime-local", _ => "text" };
+                    <input class="form-control" type="@type" step="@(f.Kind == FieldKind.Number ? "0.001" : null)" id="@name" name="@name" value="@(f.ReadOnly && f.Field.EditPermission == Perm.ReportsCost ? "" : f.Value)" disabled="@f.ReadOnly" />
+                    break;
+            }
+        </div>
+    }
+    <div class="col-12"><button class="btn btn-success">Save</button> <a class="btn btn-link" href="/Masters/List/@Model.Definition.Key">Cancel</a></div>
+</form>

@@ -1,0 +1,9 @@
+@model PurchaseListModel
+@{ ViewData["Title"] = "Purchases"; }
+<div class="d-flex justify-content-between"><h1 class="h4">Purchases</h1><a class="btn btn-success" href="/Purchases/New">New purchase</a></div>
+<table class="table table-sm table-striped"><thead><tr><th>Number</th><th>Posted</th><th>Supplier</th><th>Supplier invoice</th>@if (CurrentUser.Has(Perm.ReportsCost)) { <th class="num">Payable</th> }</tr></thead><tbody>
+@foreach (var i in Model.Invoices)
+{
+    <tr><td><a href="/Purchases/Details/@i.Id">@i.DocNumber</a></td><td>@i.PostingDate.ToString("dd-MM-yyyy")</td><td>@Model.Suppliers[i.SupplierId]</td><td>@i.SupplierInvoiceNo</td>@if (CurrentUser.Has(Perm.ReportsCost)) { <td class="num">@i.TotalAmount.ToString("N2")</td> }</tr>
+}
+</tbody></table>

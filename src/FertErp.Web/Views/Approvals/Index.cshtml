@@ -1,0 +1,19 @@
+@model ApprovalQueueModel
+@{ ViewData["Title"] = "Approvals"; }
+<h1 class="h4">Waiting for approval</h1>
+@if (Model.Requests.Count + Model.Adjustments.Count + Model.DayCloses.Count == 0) { <p class="text-muted">Nothing is waiting.</p> }
+@foreach (var r in Model.Requests)
+{
+    <div class="card mb-2"><div class="card-body"><strong>@r.Type</strong>: @r.Summary<div>Reason: @r.Reason &middot; asked by @Model.UserNames.GetValueOrDefault(r.RequestedByUserId)</div>
+        <form method="post" asp-action="Decide" class="d-flex gap-2 mt-2"><input type="hidden" name="id" value="@r.Id" /><input class="form-control w-50" name="note" placeholder="Note" /><button class="btn btn-success" name="approve" value="true">Approve</button><button class="btn btn-outline-danger" name="approve" value="false">Reject</button></form></div></div>
+}
+@foreach (var a in Model.Adjustments)
+{
+    <div class="card mb-2"><div class="card-body"><strong>Stock adjustment</strong>: @a.Reason, batch @Model.BatchText.GetValueOrDefault(a.BatchId), change @a.QuantityChange.ToString("0.###")<div>@a.Notes &middot; by @Model.UserNames.GetValueOrDefault(a.CreatedByUserId)</div>
+        <form method="post" asp-controller="Stock" asp-action="Decide" class="d-flex gap-2 mt-2"><input type="hidden" name="id" value="@a.Id" /><button class="btn btn-success" name="approve" value="true">Approve</button><button class="btn btn-outline-danger" name="approve" value="false">Reject</button></form></div></div>
+}
+@foreach (var d in Model.DayCloses)
+{
+    <div class="card mb-2"><div class="card-body"><strong>Day close @d.BusinessDate.ToString("dd-MM-yyyy")</strong>: cash expected @d.ExpectedCash.ToString("N2"), counted @d.CountedCash.ToString("N2"); UPI @d.ExpectedUpi.ToString("N2") / @d.ActualUpi.ToString("N2"); card @d.ExpectedCard.ToString("N2") / @d.ActualCard.ToString("N2")<div>@d.DifferenceReason &middot; by @Model.UserNames.GetValueOrDefault(d.SubmittedByUserId) &middot; <a href="/Reports/Run/stock-recon?from=@d.BusinessDate.ToString("yyyy-MM-dd")&to=@d.BusinessDate.ToString("yyyy-MM-dd")">Stock check</a></div>
+        <form method="post" asp-controller="Money" asp-action="DecideDayClose" class="d-flex gap-2 mt-2"><input type="hidden" name="id" value="@d.Id" /><button class="btn btn-success" name="approve" value="true">Approve and lock</button><button class="btn btn-outline-danger" name="approve" value="false">Reject</button></form></div></div>
+}
