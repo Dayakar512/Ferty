@@ -1,34 +1,90 @@
-# ASP.NET Core (.NET Framework)
-# Build and test ASP.NET Core projects targeting the full .NET Framework.
-# Add steps that publish symbols, save build artifacts, and more:
-# https://docs.microsoft.com/azure/devops/pipelines/languages/dotnet-core
+# Fertilizer Retail Shop ERP — CI pipeline
+# ASP.NET Core 8 (MVC) + EF Core 8 + SQL Server.
+# Builds the solution, runs the unit tests, runs the SQL acceptance tests
+# against SQL Server LocalDB (pre-installed on the windows-latest image),
+# then publishes the web app as a build artifact.
+# Docs: https://learn.microsoft.com/azure/devops/pipelines/ecosystems/dotnet-core
 
 trigger:
-- master
+  branches:
+    include:
+      - main
+      - master
 
 pool:
   vmImage: 'windows-latest'
 
 variables:
-  solution: '**/*.sln'
-  buildPlatform: 'Any CPU'
+  solution: 'FertErp.sln'
   buildConfiguration: 'Release'
+  # LocalDB instance that ships with the hosted Windows image.
+  testDb: 'Server=(localdb)\MSSQLLocalDB;Database=FertErpTest;Trusted_Connection=True;TrustServerCertificate=True'
 
 steps:
-- task: NuGetToolInstaller@1
+  - task: UseDotNet@2
+    displayName: 'Install .NET 8 SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '8.0.x'
 
-- task: NuGetCommand@2
-  inputs:
-    restoreSolution: '$(solution)'
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore'
+    inputs:
+      command: 'restore'
+      projects: '$(solution)'
 
-- task: VSBuild@1
-  inputs:
-    solution: '$(solution)'
-    msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.zip" /p:DeployIisAppPath="Default Web Site"'
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
+  - task: DotNetCoreCLI@2
+    displayName: 'Build'
+    inputs:
+      command: 'build'
+      projects: '$(solution)'
+      arguments: '--configuration $(buildConfiguration) --no-restore'
 
-- task: VSTest@2
-  inputs:
-    platform: '$(buildPlatform)'
-    configuration: '$(buildConfiguration)'
+  # Unit tests: a console harness that exits non-zero on failure. No database needed.
+  - task: DotNetCoreCLI@2
+    displayName: 'Unit tests (FertErp.Tests)'
+    inputs:
+      command: 'run'
+      projects: 'tests/FertErp.Tests/FertErp.Tests.csproj'
+      arguments: '--configuration $(buildConfiguration) --no-build'
+
+  # SQL acceptance tests: need a fresh, empty database. Create it on LocalDB,
+  # apply the schema/constraints/trusted-devices scripts, then run the harness.
+  - task: PowerShell@2
+    displayName: 'Create empty FertErpTest database on LocalDB'
+    inputs:
+      targetType: 'inline'
+      script: |
+        sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -b -Q "IF DB_ID('FertErpTest') IS NOT NULL BEGIN ALTER DATABASE FertErpTest SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE FertErpTest; END; CREATE DATABASE FertErpTest;"
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -b -I -d FertErpTest -i database/001_schema.sql
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -b -I -d FertErpTest -i database/002_constraints.sql
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        sqlcmd -S "(localdb)\MSSQLLocalDB" -E -C -b -I -d FertErpTest -i database/005_trusted_devices.sql
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+
+  - task: DotNetCoreCLI@2
+    displayName: 'SQL acceptance tests (FertErp.SqlTests)'
+    env:
+      FERTERP_TEST_DB: '$(testDb)'
+    inputs:
+      command: 'run'
+      projects: 'tests/FertErp.SqlTests/FertErp.SqlTests.csproj'
+      arguments: '--configuration $(buildConfiguration) --no-build'
+
+  # Publish the web app and upload it as a pipeline artifact.
+  - task: DotNetCoreCLI@2
+    displayName: 'Publish web app'
+    inputs:
+      command: 'publish'
+      publishWebProjects: false
+      projects: 'src/FertErp.Web/FertErp.Web.csproj'
+      arguments: '--configuration $(buildConfiguration) --no-build --output $(Build.ArtifactStagingDirectory)/web'
+      zipAfterPublish: true
+
+  - task: PublishBuildArtifacts@1
+    displayName: 'Upload artifact'
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)/web'
+      ArtifactName: 'FertErp.Web'
