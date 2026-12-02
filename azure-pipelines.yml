@@ -19,6 +19,9 @@ variables:
   buildConfiguration: 'Release'
   # LocalDB instance that ships with the hosted Windows image.
   testDb: 'Server=(localdb)\MSSQLLocalDB;Database=FertErpTest;Trusted_Connection=True;TrustServerCertificate=True'
+  # Deploy target (Linux App Service in South India).
+  azureServiceConnection: 'AzureServiceConnection'   # <-- create this in Azure DevOps and paste its exact name here
+  appServiceName: 'retailferty'
 
 steps:
   - task: UseDotNet@2
@@ -88,3 +91,15 @@ steps:
     inputs:
       PathtoPublish: '$(Build.ArtifactStagingDirectory)/web'
       ArtifactName: 'FertErp.Web'
+
+  # Deploy to the Linux App Service — only on main/master, only if everything above passed.
+  # For a Windows App Service instead, change appType to 'webApp' and drop startUpCommand.
+  - task: AzureWebApp@1
+    displayName: 'Deploy to Azure App Service (retailferty)'
+    condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/master'))
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      appType: 'webAppLinux'
+      appName: '$(appServiceName)'
+      package: '$(Build.ArtifactStagingDirectory)/web/FertErp.Web.zip'
+      startUpCommand: 'dotnet FertErp.Web.dll'
